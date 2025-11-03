@@ -1,0 +1,178 @@
+Part (a): Dependency Injection in Spring (Java-Based Configuration)
+
+package com.example.springdemo;
+
+public class Course {
+    private String courseName;
+
+    public Course(String courseName) {
+        this.courseName = courseName;
+    }
+
+    public void displayCourse() {
+        System.out.println("Enrolled in course: " + courseName);
+    }
+}
+
+
+package com.example.springdemo;
+
+public class Student {
+    private Course course;
+
+    // Constructor Injection
+    public Student(Course course) {
+        this.course = course;
+    }
+
+    public void showDetails() {
+        System.out.println("Student details:");
+        course.displayCourse();
+    }
+}
+
+
+package com.example.springdemo;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class AppConfig {
+
+    @Bean
+    public Course course() {
+        return new Course("Spring Framework");
+    }
+
+    @Bean
+    public Student student() {
+        return new Student(course());
+    }
+}
+
+Part (b): Hibernate CRUD Operations (MySQL Database)
+
+Student.java
+
+package com.example.hibernateapp;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "students")
+public class Student {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    @Column(name = "name")
+    private String name;
+
+    @Column(name = "email")
+    private String email;
+
+    public Student() {}
+
+    public Student(String name, String email) {
+        this.name = name;
+        this.email = email;
+    }
+
+    // Getters and Setters
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+}
+
+hibernate.cfg.xml
+
+<!DOCTYPE hibernate-configuration PUBLIC
+"-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+"http://hibernate.sourceforge.net/hibernate-configuration-3.0.dtd">
+<hibernate-configuration>
+    <session-factory>
+        <property name="hibernate.dialect">org.hibernate.dialect.MySQLDialect</property>
+        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+        <property name="hibernate.connection.url">jdbc:mysql://localhost:3306/studentdb</property>
+        <property name="hibernate.connection.username">root</property>
+        <property name="hibernate.connection.password">yourpassword</property>
+        <property name="hibernate.hbm2ddl.auto">update</property>
+        <property name="show_sql">true</property>
+
+        <mapping class="com.example.hibernateapp.Student"/>
+    </session-factory>
+</hibernate-configuration>
+
+
+Part (c): Transaction Management (Spring + Hibernate)
+Entities
+
+java
+Copy code
+@Entity
+public class Account {
+    @Id
+    private int id;
+    private String holderName;
+    private double balance;
+
+    // getters & setters
+}
+DAO Layer
+
+java
+Copy code
+@Repository
+public class AccountDAO {
+    @PersistenceContext
+    private EntityManager em;
+
+    public Account findById(int id) {
+        return em.find(Account.class, id);
+    }
+
+    public void update(Account acc) {
+        em.merge(acc);
+    }
+}
+Service Layer
+
+java
+Copy code
+@Service
+public class BankService {
+
+    @Autowired
+    private AccountDAO accountDAO;
+
+    @Transactional
+    public void transferMoney(int fromId, int toId, double amount) {
+        Account from = accountDAO.findById(fromId);
+        Account to = accountDAO.findById(toId);
+
+        from.setBalance(from.getBalance() - amount);
+        to.setBalance(to.getBalance() + amount);
+
+        accountDAO.update(from);
+        accountDAO.update(to);
+
+        System.out.println("Transaction successful!");
+    }
+}
+Main Application
+
+java
+Copy code
+@SpringBootApplication
+public class BankApp {
+    public static void main(String[] args) {
+        ApplicationContext context = SpringApplication.run(BankApp.class, args);
+        BankService service = context.getBean(BankService.class);
+        service.transferMoney(1, 2, 5000);
+    }
+}
